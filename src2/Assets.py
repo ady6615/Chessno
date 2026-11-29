@@ -36,6 +36,99 @@ ACTIVE_ASSET_PACK = DEFAULT_ASSET_PACK
 BOARD_WIDTH = 800
 BOARD_HEIGHT = 800
 
+# Board colors for procedural board asset generation
+BOARD_LIGHT_COLOR: Tuple[int, int, int] = (243, 243, 244)
+BOARD_DARK_COLOR: Tuple[int, int, int] = (129, 130, 133)
+
+# Aesthetic theme color presets for procedural boards
+BOARD_THEMES: Dict[str, Dict[str, Tuple[int, int, int]]] = {
+    "default": {"light": (243, 243, 244), "dark": (129, 130, 133)},
+    "slate": {"light": (243, 243, 244), "dark": (129, 130, 133)},
+    "wood": {"light": (240, 217, 181), "dark": (181, 136, 99)},
+    "emerald": {"light": (235, 236, 208), "dark": (115, 149, 82)},
+    "ocean": {"light": (232, 235, 239), "dark": (125, 148, 173)},
+    "midnight": {"light": (220, 222, 228), "dark": (70, 76, 92)},
+}
+
+_PROCEDURAL_BOARDS: set = set()
+_PROCEDURAL_BOARD_INFO: Dict[int, Tuple[Tuple[int, int, int], Tuple[int, int, int]]] = {}
+
+
+def create_board_asset(
+    width: int = BOARD_WIDTH,
+    height: int = BOARD_HEIGHT,
+    light_color: Tuple[int, int, int] = BOARD_LIGHT_COLOR,
+    dark_color: Tuple[int, int, int] = BOARD_DARK_COLOR,
+    square_size: Optional[int] = None,
+) -> pygame.Surface:
+    """
+    Generate an 8x8 chessboard asset purely in code without relying on an image file.
+    Scales mathematically to any given width, height, or square_size with zero distortion or blur.
+
+    Args:
+        width: Total board pixel width (defaults to BOARD_WIDTH = 800).
+        height: Total board pixel height (defaults to BOARD_HEIGHT = 800).
+        light_color: RGB tuple for light squares (defaults to (243, 243, 244)).
+        dark_color: RGB tuple for dark squares (defaults to (129, 130, 133)).
+        square_size: If provided, overrides width and height to square_size * 8.
+
+    Returns:
+        pygame.Surface: Crisp 8x8 chessboard surface.
+    """
+    if square_size is not None and square_size > 0:
+        width = int(square_size * 8)
+        height = int(square_size * 8)
+
+    width = max(8, int(width))
+    height = max(8, int(height))
+
+    surface = pygame.Surface((width, height))
+
+    # Render all 64 squares with exact proportional integer pixel mapping
+    for row in range(8):
+        y0 = int(round(row * height / 8.0))
+        y1 = int(round((row + 1) * height / 8.0))
+        sq_h = max(1, y1 - y0)
+        for col in range(8):
+            x0 = int(round(col * width / 8.0))
+            x1 = int(round((col + 1) * width / 8.0))
+            sq_w = max(1, x1 - x0)
+            col_color = light_color if (row + col) % 2 == 0 else dark_color
+            pygame.draw.rect(surface, col_color, (x0, y0, sq_w, sq_h))
+
+    # Register as procedural so renderers can regenerate it at native resolution if geometry changes
+    _PROCEDURAL_BOARDS.add(id(surface))
+    _PROCEDURAL_BOARD_INFO[id(surface)] = (light_color, dark_color)
+
+    if pygame.display.get_surface() is not None:
+        try:
+            converted = surface.convert()
+            _PROCEDURAL_BOARDS.add(id(converted))
+            _PROCEDURAL_BOARD_INFO[id(converted)] = (light_color, dark_color)
+            return converted
+        except Exception:
+            pass
+
+    return surface
+
+
+# Convenience alias
+generate_board_surface = create_board_asset
+
+
+def is_procedural_board(surface: Optional[pygame.Surface]) -> bool:
+    """Return True if the board surface was generated programmatically in code."""
+    if surface is None:
+        return True
+    return id(surface) in _PROCEDURAL_BOARDS
+
+
+def get_board_colors(surface: Optional[pygame.Surface]) -> Tuple[Tuple[int, int, int], Tuple[int, int, int]]:
+    """Return (light_color, dark_color) for a procedural board surface."""
+    if surface is not None and id(surface) in _PROCEDURAL_BOARD_INFO:
+        return _PROCEDURAL_BOARD_INFO[id(surface)]
+    return (BOARD_LIGHT_COLOR, BOARD_DARK_COLOR)
+
 # ------------------------------------------------------------
 # Individual piece sizes.
 # Format: piece_code: (maximum_width, maximum_height)
@@ -401,27 +494,26 @@ def load_assets(pack_name: Optional[str] = None) -> Tuple[pygame.Surface, Dict[s
             f"Available packs: {available}\n"
         )
 
-    # 1. Locate and load board image
+    # 1. Obtain board asset (procedurally generated in code, or custom user image if specified in pack)
     boards_dir = pack_dir / "Boards"
-    board_path = None
-    if boards_dir.is_dir():
-        board_path = resolve_file_case_insensitive(boards_dir, "DefaultBoard.png")
-        if not board_path:
-            # Fall back to any image in Boards folder
-            board_images = [f for f in boards_dir.iterdir() if f.is_file() and f.suffix.lower() in [".png", ".jpg", ".jpeg"]]
-            if board_images:
-                board_path = board_images[0]
+    custom_board_path = None
+    if pack_name != "Default" and boards_dir.is_dir():
+        # Check if pack contains a custom board image that is NOT the default template
+        custom_images = [
+            f for f in boards_dir.iterdir()
+            if f.is_file()
+            and f.suffix.lower() in [".png", ".jpg", ".jpeg", ".webp"]
+            and f.name.lower() != "defaultboard.png"
+        ]
+        if custom_images:
+            custom_board_path = custom_images[0]
 
-    if not board_path:
-        # Fall back to default board
-        default_board = ASSET_PACKS_DIR / "Default" / "Boards" / "DefaultBoard.png"
-        if default_board.is_file():
-            board_path = default_board
-        else:
-            raise FileNotFoundError(f"No board image found for asset pack '{pack_name}'.")
-
-    board = load_image(board_path)
-    board = pygame.transform.smoothscale(board, (BOARD_WIDTH, BOARD_HEIGHT))
+    if custom_board_path:
+        raw_board = load_image(custom_board_path)
+        board = pygame.transform.smoothscale(raw_board, (BOARD_WIDTH, BOARD_HEIGHT))
+    else:
+        # Generate the board asset purely using code - scales cleanly to any size without image dependencies
+        board = create_board_asset(BOARD_WIDTH, BOARD_HEIGHT)
 
     # 2. Locate and load piece images
     pieces_dir = pack_dir / "pieces"

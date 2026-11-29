@@ -922,8 +922,8 @@ class ChessRenderer:
     # Board & Square Highlights
     # -------------------------------------------------------------------------
 
-    def draw_board(self, board_image: pygame.Surface, flipped: bool = False) -> None:
-        """Render the 8x8 chessboard background sprite, frame shadow, and algebraic coordinates."""
+    def draw_board(self, board_image: Optional[pygame.Surface] = None, flipped: bool = False) -> None:
+        """Render the 8x8 chessboard background, frame shadow, and algebraic coordinates."""
         board_w = 8 * self.square_size
         board_h = 8 * self.square_size
 
@@ -935,19 +935,36 @@ class ChessRenderer:
         frame_rect = pygame.Rect(self.board_x - 3, self.board_y - 3, board_w + 6, board_h + 6)
         pygame.draw.rect(self.screen, (46, 52, 68), frame_rect, width=3, border_radius=6)
 
-        # 3. Blit the board background (smoothly scaled if board geometry has adapted)
-        if board_image.get_size() != (board_w, board_h):
+        # 3. Blit the board background (natively generated via code at exact size, or scaled)
+        if board_image is None or Assets.is_procedural_board(board_image):
             if (
                 self._cached_board_size != (board_w, board_h)
                 or self._cached_board_src != board_image
                 or self._cached_board_scaled is None
             ):
-                self._cached_board_scaled = pygame.transform.smoothscale(board_image, (board_w, board_h))
+                light_col, dark_col = Assets.get_board_colors(board_image)
+                self._cached_board_scaled = Assets.create_board_asset(
+                    width=board_w,
+                    height=board_h,
+                    light_color=light_col,
+                    dark_color=dark_col,
+                )
                 self._cached_board_size = (board_w, board_h)
                 self._cached_board_src = board_image
             self.screen.blit(self._cached_board_scaled, (self.board_x, self.board_y))
         else:
-            self.screen.blit(board_image, (self.board_x, self.board_y))
+            if board_image.get_size() != (board_w, board_h):
+                if (
+                    self._cached_board_size != (board_w, board_h)
+                    or self._cached_board_src != board_image
+                    or self._cached_board_scaled is None
+                ):
+                    self._cached_board_scaled = pygame.transform.smoothscale(board_image, (board_w, board_h))
+                    self._cached_board_size = (board_w, board_h)
+                    self._cached_board_src = board_image
+                self.screen.blit(self._cached_board_scaled, (self.board_x, self.board_y))
+            else:
+                self.screen.blit(board_image, (self.board_x, self.board_y))
 
         # 4. Rank Coordinates (1 to 8) along left margin
         for row in range(8):

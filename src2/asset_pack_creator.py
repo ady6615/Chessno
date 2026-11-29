@@ -298,14 +298,9 @@ def save_asset_pack(
             board_scaled = pygame.transform.smoothscale(board_surf, (Assets.BOARD_WIDTH, Assets.BOARD_HEIGHT))
             pygame.image.save(board_scaled, str(boards_dir / "DefaultBoard.png"))
         else:
-            default_board = default_pack_dir / "Boards" / "DefaultBoard.png"
-            if default_board.is_file():
-                shutil.copy(default_board, boards_dir / "DefaultBoard.png")
-            else:
-                # Procedural board fallback
-                board_surf = pygame.Surface((Assets.BOARD_WIDTH, Assets.BOARD_HEIGHT))
-                board_surf.fill((235, 235, 235))
-                pygame.image.save(board_surf, str(boards_dir / "DefaultBoard.png"))
+            # Generate procedural board asset using code
+            board_surf = Assets.create_board_asset(Assets.BOARD_WIDTH, Assets.BOARD_HEIGHT)
+            pygame.image.save(board_surf, str(boards_dir / "DefaultBoard.png"))
 
         # 2. Save and resize piece images
         for spec in PIECE_SPECS:
