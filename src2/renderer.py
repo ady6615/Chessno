@@ -531,20 +531,14 @@ class ChessRenderer:
             return pygame.font.SysFont("pixellari,pixelade,consolas,courier new,arial", size, bold=bold)
 
         def _get_mono_font(size: int, bold: bool = False):
-            if blocky_font_path.exists():
-                try:
-                    f = pygame.font.Font(str(blocky_font_path), size)
-                    f.set_bold(bold)
-                    return f
-                except Exception:
-                    pass
-            return pygame.font.SysFont("consolas,pixellari,pixelade,courier new", size, bold=bold)
+            # Use a clean, slim monospace font for clock digits so they remain crisp and legible
+            return pygame.font.SysFont("consolas,dejavusansmono,lucidaconsole,courier new,arial", size, bold=bold)
 
         self.font_title = _get_font(26, bold=True)
         self.font_winner = _get_font(38, bold=True)
         self.font_subtitle = _get_font(15, bold=True)
         self.font_header = _get_font(18, bold=True)
-        self.font_clock = _get_mono_font(22, bold=True)
+        self.font_clock = _get_mono_font(22, bold=False)
         self.font_normal = _get_font(16)
         self.font_small = _get_font(15)
         self.font_micro = _get_font(13)
