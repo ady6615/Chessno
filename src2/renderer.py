@@ -3155,6 +3155,12 @@ class ChessRenderer:
         pygame.draw.rect(self.screen, badge_color, status_rect, width=1, border_radius=6)
 
         status_lbl = self.font_small.render(status_text, True, badge_color)
+        max_status_w = status_rect.width - 12
+        if status_lbl.get_width() > max_status_w:
+            status_lbl = self.font_micro.render(status_text, True, badge_color)
+            if status_lbl.get_width() > max_status_w:
+                scale_h = max(10, int(status_lbl.get_height() * (max_status_w / status_lbl.get_width())))
+                status_lbl = pygame.transform.smoothscale(status_lbl, (max_status_w, scale_h))
         lbl_rect = status_lbl.get_rect(center=status_rect.center)
         self.screen.blit(status_lbl, lbl_rect)
 
@@ -3404,7 +3410,7 @@ class ChessRenderer:
             mod_title = self.font_subtitle.render("ROOK DASH ARENA", True, (255, 120, 40))
             self.screen.blit(mod_title, (px + 14, 466))
 
-            badge_lbl = self.font_micro.render("4-WAY DASHING ROOKS • CHECKMATE TO WIN", True, (255, 160, 80))
+            badge_lbl = self.font_micro.render("DASHING ROOKS • CHECKMATE TO WIN", True, (255, 160, 80))
             self.screen.blit(badge_lbl, (px + 14, 484))
 
             # Rules Card
@@ -3450,7 +3456,7 @@ class ChessRenderer:
             mod_title = self.font_subtitle.render("BISHOP DASH ARENA", True, (180, 80, 255))
             self.screen.blit(mod_title, (px + 14, 466))
 
-            badge_lbl = self.font_micro.render("4-WAY DIAGONAL DASH • CHECKMATE TO WIN", True, (210, 130, 255))
+            badge_lbl = self.font_micro.render("DIAGONAL DASH • CHECKMATE TO WIN", True, (210, 130, 255))
             self.screen.blit(badge_lbl, (px + 14, 484))
 
             # Rules Card

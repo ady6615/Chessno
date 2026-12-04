@@ -206,8 +206,8 @@ class BishopDashMode(GameMode):
     def get_status_message(self, game_state: GameState) -> Optional[str]:
         """Custom one-line status summary for the game HUD."""
         if game_state.is_in_check():
-            return f"{game_state.turn_name} is in Check! Dash to safety or block!"
+            return f"{game_state.turn_name} in Check! Dash!"
         w_bishops = len(list(game_state.board.pieces(chess.BISHOP, chess.WHITE)))
         b_bishops = len(list(game_state.board.pieces(chess.BISHOP, chess.BLACK)))
-        return f"{game_state.turn_name}'s Turn (Bishops: White {w_bishops} vs Black {b_bishops})"
+        return f"{game_state.turn_name}'s Turn • {w_bishops}v{b_bishops} Bishops"
 

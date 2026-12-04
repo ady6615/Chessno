@@ -206,7 +206,7 @@ class RookDashMode(GameMode):
     def get_status_message(self, game_state: GameState) -> Optional[str]:
         """Custom one-line status summary for the game HUD."""
         if game_state.is_in_check():
-            return f"{game_state.turn_name} is in Check! Dash to safety or block!"
+            return f"{game_state.turn_name} in Check! Dash!"
         w_rooks = len(list(game_state.board.pieces(chess.ROOK, chess.WHITE)))
         b_rooks = len(list(game_state.board.pieces(chess.ROOK, chess.BLACK)))
-        return f"{game_state.turn_name}'s Turn (Rooks: White {w_rooks} vs Black {b_rooks})"
+        return f"{game_state.turn_name}'s Turn • {w_rooks}v{b_rooks} Rooks"
