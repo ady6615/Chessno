@@ -80,11 +80,12 @@ def main() -> None:
     VIRTUAL_WIDTH = WINDOW_WIDTH
     VIRTUAL_HEIGHT = WINDOW_HEIGHT
     windowed_size = (VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
-    is_fullscreen: bool = False
+    is_fullscreen: bool = True
 
-    screen = pygame.display.set_mode(windowed_size, pygame.RESIZABLE)
+    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     pygame.display.set_caption("Chessno - Chess + UNO")
-    virtual_screen = pygame.Surface((VIRTUAL_WIDTH, VIRTUAL_HEIGHT))
+    cur_w, cur_h = screen.get_size()
+    virtual_screen = pygame.Surface((cur_w, cur_h))
     clock = pygame.time.Clock()
     FPS = 60
 
@@ -124,6 +125,7 @@ def main() -> None:
         panel_x=PANEL_X,
         panel_width=PANEL_WIDTH,
     )
+    renderer.update_layout(cur_w, cur_h, is_fullscreen=is_fullscreen)
 
     # 5. UI and Interaction State
     timer = ChessTimer(time_limit_seconds=300)
