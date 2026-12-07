@@ -187,6 +187,19 @@ class TestUIRendering(unittest.TestCase):
         self.assertGreaterEqual(fs_rect.x, self.renderer.panel_x)
         self.assertLessEqual(fs_rect.right, self.renderer.panel_x + self.renderer.panel_width)
 
+    def test_fullscreen_exit_button_bounds_and_rendering(self):
+        """Verify the top-right fullscreen 'X' exit button is positioned cleanly and renders."""
+        surf = pygame.Surface((1920, 1080))
+        self.renderer.screen = surf
+        self.renderer.update_layout(1920, 1080, is_fullscreen=True)
+        exit_rect = self.renderer.get_fullscreen_exit_rect()
+        self.assertEqual(exit_rect.right, 1920)
+        self.assertEqual(exit_rect.top, 0)
+        self.assertFalse(exit_rect.colliderect(self.renderer.buttons.fullscreen))
+        # Render both normal and hovered states without error
+        self.renderer.draw_fullscreen_exit_button((0, 0))
+        self.renderer.draw_fullscreen_exit_button(exit_rect.center)
+
     def test_fullscreen_panel_rendering(self):
         """Verify that panel renders cleanly both in windowed and fullscreen modes."""
         state = GameState(mode=ClassicChessMode())

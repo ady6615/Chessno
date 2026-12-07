@@ -418,7 +418,11 @@ def main() -> None:
             elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 event_pos = screen_to_virtual(event.pos)
 
-                # 0. Fullscreen Button Intercept
+                # 0. Fullscreen Exit ("X") & Fullscreen Toggle Intercept
+                if is_fullscreen and renderer.get_fullscreen_exit_rect().collidepoint(event_pos):
+                    running = False
+                    continue
+
                 if renderer.buttons.fullscreen.collidepoint(event_pos):
                     toggle_fullscreen()
                     continue
@@ -1222,6 +1226,10 @@ def main() -> None:
                 mouse_pos=mouse_pos,
                 state=sound_creator_state,
             )
+
+        # 8. Fullscreen Windows-style Top-Right Exit ("X") Button
+        if is_fullscreen:
+            renderer.draw_fullscreen_exit_button(mouse_pos)
 
         # -------------------------------------------------------------
         # PRESENTATION (Direct 1:1 blit to display)

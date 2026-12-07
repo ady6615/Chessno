@@ -3781,3 +3781,25 @@ class ChessRenderer:
         label = self.font_small.render(text, True, text_color)
         label_rect = label.get_rect(center=rect.center)
         self.screen.blit(label, label_rect)
+
+    def get_fullscreen_exit_rect(self) -> pygame.Rect:
+        """Return the top-right Windows-style close ('X') button rect for fullscreen mode."""
+        return pygame.Rect(self.screen.get_width() - 46, 0, 46, 26)
+
+    def draw_fullscreen_exit_button(self, mouse_pos: Tuple[int, int]) -> None:
+        """Draw a Windows-style top-right 'X' exit button when in fullscreen mode."""
+        rect = self.get_fullscreen_exit_rect()
+        hovered = rect.collidepoint(mouse_pos)
+
+        bg_color = (212, 42, 52) if hovered else (38, 42, 52)
+        border_color = (235, 80, 90) if hovered else (68, 74, 90)
+        icon_color = (255, 255, 255) if hovered else (210, 216, 228)
+
+        pygame.draw.rect(self.screen, bg_color, rect, border_bottom_left_radius=6)
+        pygame.draw.line(self.screen, border_color, (rect.left, rect.top), (rect.left, rect.bottom - 1), 1)
+        pygame.draw.line(self.screen, border_color, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1), 1)
+
+        cx, cy = rect.center
+        half = 5
+        pygame.draw.line(self.screen, icon_color, (cx - half, cy - half), (cx + half, cy + half), 2)
+        pygame.draw.line(self.screen, icon_color, (cx - half, cy + half), (cx + half, cy - half), 2)
