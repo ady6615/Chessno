@@ -3783,23 +3783,23 @@ class ChessRenderer:
         self.screen.blit(label, label_rect)
 
     def get_fullscreen_exit_rect(self) -> pygame.Rect:
-        """Return the top-right Windows-style close ('X') button rect for fullscreen mode."""
-        return pygame.Rect(self.screen.get_width() - 46, 0, 46, 26)
+        """Return the top-right close ('✕') button rect for fullscreen mode."""
+        return pygame.Rect(self.screen.get_width() - 36, 4, 30, 22)
 
     def draw_fullscreen_exit_button(self, mouse_pos: Tuple[int, int]) -> None:
-        """Draw a Windows-style top-right 'X' exit button when in fullscreen mode."""
+        """Draw a slate-themed top-right '✕' exit button matching the game's UI style."""
         rect = self.get_fullscreen_exit_rect()
         hovered = rect.collidepoint(mouse_pos)
 
-        bg_color = (212, 42, 52) if hovered else (38, 42, 52)
-        border_color = (235, 80, 90) if hovered else (68, 74, 90)
-        icon_color = (255, 255, 255) if hovered else (210, 216, 228)
+        bg_color = CHECK_COLOR if hovered else BTN_COLOR
+        border_color = CHECK_HOVER if hovered else BTN_BORDER
+        text_color = (255, 255, 255) if hovered else TEXT_SECONDARY
 
-        pygame.draw.rect(self.screen, bg_color, rect, border_bottom_left_radius=6)
-        pygame.draw.line(self.screen, border_color, (rect.left, rect.top), (rect.left, rect.bottom - 1), 1)
-        pygame.draw.line(self.screen, border_color, (rect.left, rect.bottom - 1), (rect.right - 1, rect.bottom - 1), 1)
+        if hovered:
+            pygame.draw.rect(self.screen, (10, 12, 16), rect.move(0, 1), border_radius=6)
 
-        cx, cy = rect.center
-        half = 5
-        pygame.draw.line(self.screen, icon_color, (cx - half, cy - half), (cx + half, cy + half), 2)
-        pygame.draw.line(self.screen, icon_color, (cx - half, cy + half), (cx + half, cy - half), 2)
+        pygame.draw.rect(self.screen, bg_color, rect, border_radius=6)
+        pygame.draw.rect(self.screen, border_color, rect, width=1, border_radius=6)
+
+        close_lbl = self.font_small.render("✕", True, text_color)
+        self.screen.blit(close_lbl, close_lbl.get_rect(center=rect.center))
