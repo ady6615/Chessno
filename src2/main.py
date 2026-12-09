@@ -420,7 +420,11 @@ def main() -> None:
 
                 # 0. Fullscreen Exit ("X") & Fullscreen Toggle Intercept
                 if is_fullscreen and renderer.get_fullscreen_exit_rect().collidepoint(event_pos):
-                    running = False
+                    if mode_selector_open:
+                        mode_selector_open = False
+                        timer.resume()
+                    else:
+                        running = False
                     continue
 
                 if renderer.buttons.fullscreen.collidepoint(event_pos):
