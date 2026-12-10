@@ -553,6 +553,33 @@ class TestUIRendering(unittest.TestCase):
         self.assertEqual(self.renderer.panel_x, 900)
         self.assertEqual(self.renderer.panel_width, 270)
 
+    def test_board_mode_banner_rendering(self):
+        """Verify mode name banner renders centered above the chessboard for all modes."""
+        from renderer import get_mode_display_info
+
+        mode_names = [
+            "Classic",
+            "Chess + UNO",
+            "Immortal Snail",
+            "Queen Pawn",
+            "Rook Dash",
+            "Bishop Dash",
+            "Hero Mode",
+            "Atomic Chess",
+            "Crazyhouse",
+        ]
+        self.renderer.update_layout(1200, 900, is_fullscreen=False)
+        board_center_x = self.renderer.board_x + 4 * self.renderer.square_size
+
+        for mode_name in mode_names:
+            label, _color = get_mode_display_info(mode_name)
+            self.assertTrue(label)
+            banner_rect = self.renderer.draw_board_mode_banner(mode_name)
+            self.assertAlmostEqual(banner_rect.centerx, board_center_x, delta=1)
+            self.assertGreaterEqual(banner_rect.top, 0)
+            self.assertLessEqual(banner_rect.bottom, self.renderer.board_y - 6)
+            self.renderer.draw_board(self.board_img, flipped=False, mode_name=mode_name)
+
 
 if __name__ == "__main__":
     unittest.main()

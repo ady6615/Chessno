@@ -1134,8 +1134,8 @@ def main() -> None:
         # -------------------------------------------------------------
         virtual_screen.fill(BG_COLOR)
 
-        # 1. Chessboard background with frame and rank/file coordinates
-        renderer.draw_board(board_image, flipped=flipped)
+        # 1. Chessboard background with frame, rank/file coordinates, and mode banner
+        renderer.draw_board(board_image, flipped=flipped, mode_name=game_state.mode.name)
 
         # 2. Square highlights (legal moves, last move, king in check, selection)
         renderer.draw_highlights(

@@ -54,6 +54,30 @@ BTN_COLOR = (42, 47, 60)
 BTN_HOVER = (58, 65, 82)
 BTN_BORDER = (65, 73, 92)
 
+# Mode Display Metadata (Upper-case label, Accent RGB)
+_MODE_DISPLAY_MAP: Dict[str, Tuple[str, Tuple[int, int, int]]] = {
+    "Classic": ("CLASSIC", ACCENT_COLOR),
+    "Chess + UNO": ("CHESS + UNO", GOLD_COLOR),
+    "Immortal Snail": ("IMMORTAL SNAIL", (140, 230, 90)),
+    "Queen Pawn": ("QUEEN PAWN", (245, 105, 180)),
+    "Queen Pawn Game": ("QUEEN PAWN", (245, 105, 180)),
+    "Rook Dash": ("ROOK DASH", (255, 120, 40)),
+    "Bishop Dash": ("BISHOP DASH", (180, 80, 255)),
+    "Hero Mode": ("HERO MODE", (255, 205, 45)),
+    "Atomic Chess": ("ATOMIC CHESS", (255, 100, 40)),
+    "Crazyhouse": ("CRAZYHOUSE", (80, 190, 255)),
+}
+
+
+def get_mode_display_info(mode_name: Optional[str]) -> Tuple[str, Tuple[int, int, int]]:
+    """Return the formatted uppercase display label and accent color for a game mode."""
+    if mode_name and mode_name in _MODE_DISPLAY_MAP:
+        return _MODE_DISPLAY_MAP[mode_name]
+    if mode_name:
+        return (mode_name.upper(), ACCENT_COLOR)
+    return ("CLASSIC", ACCENT_COLOR)
+
+
 # UNO Card Colors
 UNO_COLORS = {
     "Red": (220, 48, 48),
@@ -595,7 +619,7 @@ class ChessRenderer:
             new_panel_width = 270
             new_panel_x = 900
         else:
-            margin_y = max(24, int(height * 0.04))
+            margin_y = max(36, int(height * 0.045))
             avail_h = max(300, height - 2 * margin_y)
 
             new_panel_width = max(270, min(330, int(width * 0.22)))
@@ -916,8 +940,45 @@ class ChessRenderer:
     # Board & Square Highlights
     # -------------------------------------------------------------------------
 
-    def draw_board(self, board_image: Optional[pygame.Surface] = None, flipped: bool = False) -> None:
-        """Render the 8x8 chessboard background, frame shadow, and algebraic coordinates."""
+    def draw_board_mode_banner(self, mode_name: str) -> pygame.Rect:
+        """Render the active game mode badge centered above the chessboard."""
+        display_name, mode_color = get_mode_display_info(mode_name)
+        text_surf = self.font_header.render(display_name, True, mode_color)
+
+        avail_top = max(0, self.board_y - 6)
+        pill_h = min(28, max(20, avail_top - 6))
+        dot_radius = 4
+        dot_gap = 8
+        content_w = dot_radius * 2 + dot_gap + text_surf.get_width()
+        pill_w = min(8 * self.square_size, content_w + 28)
+
+        cx = self.board_x + 4 * self.square_size
+        cy = max(pill_h // 2 + 2, avail_top // 2)
+        pill_rect = pygame.Rect(0, 0, pill_w, pill_h)
+        pill_rect.center = (cx, cy)
+
+        pygame.draw.rect(self.screen, PANEL_CARD_BG, pill_rect, border_radius=8)
+        pygame.draw.rect(self.screen, mode_color, pill_rect, width=1, border_radius=8)
+
+        start_x = pill_rect.centerx - content_w // 2
+        dot_center = (start_x + dot_radius, pill_rect.centery)
+        pygame.draw.circle(self.screen, mode_color, dot_center, dot_radius)
+
+        text_rect = text_surf.get_rect(
+            midleft=(start_x + dot_radius * 2 + dot_gap, pill_rect.centery + 1)
+        )
+        self.screen.blit(text_surf, text_rect)
+        return pill_rect
+
+    def draw_board(
+        self,
+        board_image: Optional[pygame.Surface] = None,
+        flipped: bool = False,
+        mode_name: Optional[str] = None,
+    ) -> None:
+        """Render the 8x8 chessboard background, frame shadow, algebraic coordinates, and optional mode banner."""
+        if mode_name:
+            self.draw_board_mode_banner(mode_name)
         board_w = 8 * self.square_size
         board_h = 8 * self.square_size
 
@@ -2983,33 +3044,9 @@ class ChessRenderer:
         is_hero_mode = (game_state.mode.name == "Hero Mode")
         is_atomic_mode = (game_state.mode.name == "Atomic Chess")
         is_crazyhouse_mode = (game_state.mode.name == "Crazyhouse")
-        if is_snail_mode:
-            mode_str = "MODE: IMMORTAL SNAIL"
-            mode_color = (140, 230, 90)
-        elif is_uno_mode:
-            mode_str = "MODE: CHESS + UNO"
-            mode_color = GOLD_COLOR
-        elif is_queen_pawn_mode:
-            mode_str = "MODE: QUEEN PAWN"
-            mode_color = (245, 105, 180)
-        elif is_rook_dash_mode:
-            mode_str = "MODE: ROOK DASH"
-            mode_color = (255, 120, 40)
-        elif is_bishop_dash_mode:
-            mode_str = "MODE: BISHOP DASH"
-            mode_color = (180, 80, 255)
-        elif is_hero_mode:
-            mode_str = "MODE: HERO MODE"
-            mode_color = (255, 205, 45)
-        elif is_atomic_mode:
-            mode_str = "MODE: ATOMIC CHESS"
-            mode_color = (255, 100, 40)
-        elif is_crazyhouse_mode:
-            mode_str = "MODE: CRAZYHOUSE"
-            mode_color = (80, 190, 255)
-        else:
-            mode_str = "MODE: CLASSIC"
-            mode_color = ACCENT_COLOR
+
+        display_name, mode_color = get_mode_display_info(game_state.mode.name)
+        mode_str = f"MODE: {display_name}"
 
         mode_badge = self.font_subtitle.render(mode_str, True, mode_color)
         self.screen.blit(mode_badge, (px, 70))
